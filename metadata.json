@@ -1,0 +1,6 @@
+{
+  "name": "UFO Invasion",
+  "description": "Um jogo espacial educativo de inglês com design Bento Grid moderno, onde você pilota um caça F-15 para abater OVNIs com a tradução correta.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
