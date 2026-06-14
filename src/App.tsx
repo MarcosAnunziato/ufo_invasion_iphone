@@ -47,6 +47,8 @@ export default function App() {
   const [vocabInput2, setVocabInput2] = useState("");
   const [vocabMsg, setVocabMsg] = useState("");
   const [hintVisible, setHintVisible] = useState(true);
+  const [githubUrl, setGithubUrl] = useState("");
+  const [isFetchingGithub, setIsFetchingGithub] = useState(false);
 
   // --- Sound settings ---
   const [soundShot, setSoundShot] = useState(true);
@@ -1299,6 +1301,48 @@ export default function App() {
     } catch (e) {}
   };
 
+  const handleLoadFromGithub = async (targetPhase: 1 | 2) => {
+    if (!githubUrl) {
+      setVocabMsg("Por favor, cole um link válido do GitHub.");
+      return;
+    }
+
+    let url = githubUrl.trim();
+    // Convert generic GitHub blob URL format to raw raw.githubusercontent.com format automatically
+    if (url.includes("github.com") && !url.includes("raw.githubusercontent.com")) {
+      url = url
+        .replace("github.com", "raw.githubusercontent.com")
+        .replace("/blob/", "/");
+    }
+
+    setIsFetchingGithub(true);
+    setVocabMsg("Baixando arquivo do GitHub...");
+
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Status HTTP: ${response.status}`);
+      }
+      const text = await response.text();
+      if (!text || text.trim() === "") {
+        throw new Error("O arquivo obtido está vazio.");
+      }
+      
+      if (targetPhase === 1) {
+        setVocabInput1(text);
+        setVocabMsg("✓ Carregado com sucesso na FASE 1 - PALAVRAS! Lembra-te de clicar em 'Aplicar Vocabulario'.");
+      } else {
+        setVocabInput2(text);
+        setVocabMsg("✓ Carregado com sucesso na FASE 2 - FRASES! Lembra-te de clicar em 'Aplicar Vocabulario'.");
+      }
+    } catch (err: any) {
+      console.error(err);
+      setVocabMsg(`Erro ao ler GitHub: ${err.message || err}. Certifique-se de que o repositório seja PÚBLICO.`);
+    } finally {
+      setIsFetchingGithub(false);
+    }
+  };
+
   // Copy AI Prompt handler
   const handleCopyPrompt = () => {
     const el = document.getElementById("promptText") as HTMLTextAreaElement | null;
@@ -1872,7 +1916,43 @@ Texto: [cole aqui o texto selecionado]`}
           </table>
 
           {/* DIALOG CUSTOM FIELDS */}
-          <div id="vocabSection" className="pointer-events-auto">
+          <div id="vocabSection" className="pointer-events-auto flex flex-col gap-4">
+            {/* CARREGAR DO GITHUB BENTO PANEL */}
+            <div className="vocab-panel !border-[#222] !bg-[#111] p-4 flex flex-col gap-3">
+              <div className="text-gray-400 text-[10px] font-extrabold uppercase tracking-widest flex items-center justify-between">
+                <span>✦ CAPTURAR DIRETAMENTE DO GITHUB</span>
+                <span className="text-[9px] text-[#ffaa00] font-mono">Formato: Chave = Valor</span>
+              </div>
+              <div className="flex gap-2 flex-col sm:flex-row">
+                <input
+                  type="text"
+                  value={githubUrl}
+                  onChange={(e) => setGithubUrl(e.target.value)}
+                  placeholder="Cole o link do seu arquivo aqui (ex: https://github.com/.../vocab.txt)"
+                  className="flex-1 bg-[#1a1a1a] text-white placeholder-gray-600 border border-[#2d2d30] rounded-xl px-4 py-2.5 text-xs outline-none focus:border-blue-500 transition-all font-mono"
+                />
+                <div className="flex gap-2">
+                  <button
+                    className="vbtn flex-1 sm:flex-none uppercase text-[10px] font-bold whitespace-nowrap !bg-blue-600/90 !border-blue-500 hover:!bg-blue-600 text-white active:scale-95 duration-100"
+                    disabled={isFetchingGithub}
+                    onClick={() => handleLoadFromGithub(1)}
+                  >
+                    {isFetchingGithub ? "Carregando..." : "➔ Fase 1"}
+                  </button>
+                  <button
+                    className="vbtn flex-1 sm:flex-none uppercase text-[10px] font-bold whitespace-nowrap !bg-purple-600/90 !border-purple-500 hover:!bg-purple-600 text-white active:scale-95 duration-100"
+                    disabled={isFetchingGithub}
+                    onClick={() => handleLoadFromGithub(2)}
+                  >
+                    {isFetchingGithub ? "Carregando..." : "➔ Fase 2"}
+                  </button>
+                </div>
+              </div>
+              <p className="text-[9px] text-gray-500 leading-normal">
+                Suporta links de navegação comuns ou URLs <span className="font-semibold text-gray-400">Raw</span>. Certifique-se de que o arquivo esteja em um repositório público! Elas serão importadas para a caixa de texto abaixo.
+              </p>
+            </div>
+
             <div className="vocab-panels">
               <div className="vocab-panel">
                 <div className="vocab-title">♦ FASE 1 — PALAVRAS ♦</div>
